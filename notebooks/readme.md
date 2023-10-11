@@ -1,3 +1,3 @@
-# Notebooks
+# Python työkirjat (Notebooks)
 
-Here will be uploaded example Notebooks to read and analyze the collected data...
+Tästä kansiosta löytyy Python työkirjoja (Notebooks) kerätyn datan lukemiseen ja analysoimiseen.

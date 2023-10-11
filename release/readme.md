@@ -1,9 +1,8 @@
-# Binary releases
+# MoveSense-mobiilisovellukset
 
-This folder contains links and releases to mobile applications used for communicating with the MoveSense sensor and recording the measurement data. 
+Tämä kansio sisältää linkkejä ja julkaisuja mobiilisovelluksiin, joita käytetään MoveSense-anturin kanssa kommunikointiin ja mittaustietojen tallentamiseen. 
 
-- [Developer resources - MoveSense](https://www.movesense.com/resources/) - useful material for MoveSense developers to kick-start the development of your own project, see:
-  - [MoveSense Showcase App for iOS](https://apps.apple.com/us/app/movesense-showcase/id1439876677) - Ready app for IOS phones
-  - [MoveSense Showcase App for Android](https://bitbucket.org/movesense/movesense-mobile-lib/downloads/) - Select the latest Showcase App, dowload on your Android phone, and install
-- [ShowcaseApp-1.9.15M-release.apk](./ShowcaseApp-1.9.15M-release.apk) - Special edition of Showcase App for Android made for this course. Uses always decimal dots (not decimal commas, default in EU) in order the collected data can be read directly to Python using pandas.read_csv function
-  
+- [Developer resources - MoveSense](https://www.movesense.com/resources/) - hyödyllistä materiaalia MoveSense-kehittäjille oman projektin kehittämisen käynnistämiseksi, ks:
+  - [MoveSense Showcase App for iOS](https://apps.apple.com/us/app/movesense-showcase/id1439876677) - Valmis sovellus IOS-puhelimille.
+  - [MoveSense Showcase App for Android](https://bitbucket.org/movesense/movesense-mobile-lib/downloads/) - Valitse uusin Showcase-sovellus, lataa se Android-puhelimeesi ja asenna.
+- [ShowcaseApp-1.9.15M-release.apk](./ShowcaseApp-1.9.15M-release.apk) - Tätä kurssia varten tehty erityispainos Showcase-sovelluksesta Androidille. Käyttää aina desimaalipisteitä (ei desimaalipilkkuja), jotta kerätyt tiedot voidaan lukea suoraan Pythoniin pandas.read_csv-funktiolla.
