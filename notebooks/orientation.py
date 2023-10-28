@@ -1,5 +1,5 @@
-"""Tämä kirjasto sisältää Juha Kopun Movesense_analyysi.ipyng työkirjasta muodostetut funktiot,
-joita voidaan käyttää osana omien projektiin liittyvien MoveSense-anturien mittaustietojen
+"""Tämä kirjasto sisältää Juha Kopun Movesense_analyysi.ipyng ja Mikko Peren Sensorin_polku.ipyng työkirjoista 
+muodostetut funktiot, joita voidaan käyttää osana omien projektiin liittyvien MoveSense-anturien mittaustietojen
 käsittelyyn ja visualisointiin liittyvien työkirjojen ja koodien kehittämisessä."""
 
 import numpy as np
