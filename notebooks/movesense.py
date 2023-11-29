@@ -115,17 +115,23 @@ class MovesenseClient:
         
     async def __aenter__(self):
         await self.client.connect()
+        self.notify('Connected', True)
         return self
         
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         if self.client.is_connected:
             await self.client.disconnect()
+            self.notify('Disconnected', True)
             
     async def connect(self) -> bool:
         return await self.client.connect()
     
     async def disconnect(self) -> bool:
         return await self.client.disconnect()
+    
+    def notify(self, message: str, enabled: bool):
+        if enabled:
+            print(f'({self.name}) {message}')
             
     def disconnected_callback(self, client) -> None:
         self.disconnect_event.set() 
@@ -137,7 +143,8 @@ class MovesenseClient:
         rec_length = 60,
         start_delay = 15,
         filepath = './',
-        save_to_csv = True) -> MovesenseSensorData:
+        save_to_csv = True,
+        notify = True) -> MovesenseSensorData:
         """Subscribe to sensordata.
         
         Args:
@@ -162,39 +169,43 @@ class MovesenseClient:
         sub_data = bytearray([Command.SUB.value, self.client_ref]) + bytearray(f'Meas/{sensor.value}/{samplerate}', 'utf-8')
         unsub_data = bytearray([Command.SUB.value, self.client_ref])
         
+        if start_delay < 5:
+            start_delay = 5
+        
         async def notification_handler(sender, data: bytearray):
             parser(record, data)
             
             if len(record.data) >= rec_length * samplerate:
                 self.disconnect_event.set()
                 
-        print(f"({self.name}) Connected. Datastream starts in {start_delay + 3} seconds")
-        await asyncio.sleep(start_delay)
-        print(f'({self.name}) 3...')
+        
+        self.notify(f"Recording starts in {start_delay} seconds", notify)
+        await asyncio.sleep(start_delay - 3)
+        self.notify(f'3...', notify)
         await asyncio.sleep(1)
-        print(f'({self.name}) 2...')
+        self.notify(f'2...', notify)
         await asyncio.sleep(1)
-        print(f'({self.name}) 1...')
+        self.notify(f'1...', notify)
         await asyncio.sleep(1)
         
-        
-        print(f'({self.name}) Start recording {sensor} @ {samplerate}Hz')
+        self.notify(f'Recording {sensor} @ {samplerate}Hz', notify)
         await self.client.start_notify(NOTIFY_UUID, notification_handler)
         await self.client.write_gatt_char(WRITE_UUID, sub_data, response=True)
         
         await self.disconnect_event.wait()
         
         if self.client.is_connected:
-            print(f'({self.name}) Stop recording')
+            self.notify(f'Recording complete', notify)
             await self.client.write_gatt_char(WRITE_UUID, unsub_data, response=True)
             await self.client.stop_notify(NOTIFY_UUID)
-        print(f'({self.name}) Disconnected')
         
         if save_to_csv:
+            if filepath[-1] is not '/':
+                filepath += '/'
             filename = f'{filepath}{self.name}_{sensor.value}_{datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}.csv'
             df = record.to_pandas()
             df.to_csv(filename)
-            print(f'({self.name}) Data saved to: {filename}')
+            self.notify(f'Data saved to: {filename}', True)
         
         self.recorded_data.append(record)
         
@@ -223,25 +234,28 @@ class MovesenseMultiClient:
         filepath: str,
         save_to_csv: bool):
         
+        if event_id == 0:
+            notify = True
+        else:
+            notify = False
+        
         try:
             async with contextlib.AsyncExitStack() as stack:
                 async with lock:
                     client = movesense.client
-                    print(f'({movesense.name}) Connecting...')
                     await stack.enter_async_context(client)
-                    print(f'({movesense.name}) Connected')
+                    movesense.notify('Connected', True)
                 
                 ready_events[event_id].set()
                 for e in ready_events:
                     await e.wait()
-                    print(f'({movesense.name}) Ready')
                 
-                record = await movesense.subscribe(sensor, samplerate, rec_length, start_delay, filepath, save_to_csv)
-                
-                print(f'({movesense.name}) samples: {len(record.data)}')
-                
+                record = await movesense.subscribe(sensor, samplerate, rec_length, start_delay, filepath, save_to_csv, notify)
+            
+            movesense.notify('Disconnected', True)
         except:
-            print(f'{movesense.name} Failed to connect.')
+            movesense.notify('Failed to connect', True)
+            ready_events[event_id].set()
         
     async def subscribe(
         self,
