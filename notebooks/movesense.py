@@ -200,8 +200,6 @@ class MovesenseClient:
             await self.client.stop_notify(NOTIFY_UUID)
         
         if save_to_csv:
-            if filepath[-1] is not '/':
-                filepath += '/'
             filename = f'{filepath}{self.name}_{sensor.value}_{datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}.csv'
             df = record.to_pandas()
             df.to_csv(filename)
