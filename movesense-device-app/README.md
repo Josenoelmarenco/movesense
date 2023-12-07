@@ -2,6 +2,22 @@
 
 Tästä kansiosta löytyy Movesense sovellusten lähdekoodit, Movesense laite kirjasto ja DFU tiedostot sovellusten asentamiseen.
 
+## Resurssit
+
+[Movesense laite kirjasto](https://bitbucket.org/toom-as/movesense-device-lib/src/master/)
+
+[Movesense Dokumentaatio](https://www.movesense.com/docs/esw/getting_started/)
+
+[Esimerkki GATT Sensordata App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/gatt_sensordata_app/)
+
+[Esimerkki Movement Wakeup App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/movement_wakeup_app/)
+
+[Esimerrki HR Wakeup App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/hr_wakeup_app/)
+
+[Esimerrki Standard App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/ble_std_services/)
+
+[Movesense Developer Workshop April 21, 2021](https://youtu.be/GGMXJ8FWMSw?si=LZ_et11iBDAVAcSi)
+
 ## Rakennusohjeet
 
 Ohjeet Movesense-sovelluksen rakentamiseen.
