@@ -6,20 +6,23 @@ import numpy as np
 import pandas as pd
 from struct import unpack
 from datetime import datetime
-import time
 from dataclasses import dataclass, field
 import contextlib
 from enum import Enum, StrEnum, auto
+import os
 
+# Defined in the GATT Sensordata app source code
 WRITE_UUID = "34800001-7185-4d5d-b431-630e7050e8f0"
 NOTIFY_UUID = "34800002-7185-4d5d-b431-630e7050e8f0"
 
 class Command(Enum):
+    """GATT Sensordata app commands."""
     HELLO = 0
     SUB = 1
     UNSUB = 2
-    
+
 class Sensor(StrEnum):
+    """All of the Movesense sensors."""
     ACC = auto()
     GYRO = auto()
     MAGN = auto()
@@ -29,6 +32,7 @@ class Sensor(StrEnum):
     ECG = auto()
     TEMPERATURE = auto()
 
+# CSV headers
 COLUMNS = {
     Sensor.ACC: ['Timestamp','AccX','AccY','AccZ'],
     Sensor.GYRO: ['Timestamp','GyroX','GyroY','GyroZ'],
@@ -41,30 +45,59 @@ COLUMNS = {
 }
 
 @dataclass
-class MovesenseSensorData:
-    """Dataclass to hold recorded data from Movesense sensor."""
-    meas: Sensor
+class Record:
+    """Object to store recorded data to.
+    
+    Args:
+    -
+        device_name (str):
+            Name of the device used to record this data.
+            Used in the CSV filename.
+        sensor (Sensor):
+            A :class:`Sensor` enumerator.
+    """
+    device_name: str
+    sensor: Sensor
     timestamp: datetime = field(default=datetime.now(), init=False)
     data: list = field(default_factory=list, init=False)
     
     def __post_init__(self):
-        self.columns = COLUMNS[self.meas]
-        if self.meas == Sensor.IMU9:
+        self.columns = COLUMNS[self.sensor]
+        if self.sensor == Sensor.IMU9:
             self.sensor_count = 3
-        elif self.meas == Sensor.IMU6:
+        elif self.sensor == Sensor.IMU6:
             self.sensor_count = 2
         else:
             self.sensor_count = 1
     
     def to_pandas(self):
+        """Transforms record data to a pandas :class:`Dataframe`"""
         return pd.DataFrame(self.data, columns=self.columns)
     
     def to_numpy(self):
+        """Transforms record to a numpy array"""
         return np.array(self.data)
     
-    def to_csv(self, filepath, client_name = 'ms'):
-        filename = f'{filepath}/{client_name}_{Sensor.value}_{self.datetime.strftime("%Y-%m-%d_%H-%M-%S")}.csv'
-        self.to_pandas().to_csv(filename, index=False)
+    def to_csv(self, filepath):
+        """Saves the data to a CSV file.
+        
+        Args:
+        -
+            filepath (str):
+                Absolute or relative path to where the file will be saved to."""
+        if not os.path.exists(filepath):
+            print('The path doesn\'t Exist. Saving to root folder instead')
+            filepath = './'
+        
+        if filepath[-1] != '/':
+            filepath += '/'
+        
+        file = f'{filepath}{self.device_name}_{self.sensor.value}_{self.timestamp.strftime("%Y-%m-%d_%H-%M-%S")}.csv'
+        
+        df = self.to_pandas()
+        df['Timestamp'] = (df['Timestamp'] - df['Timestamp'][0])
+        df.to_csv(file, index=False)
+        print(f'File created at: {file}')
     
 class MovesenseClient:
     """Client for connecting to Movesense BLE GATT sensordata services.
@@ -73,67 +106,94 @@ class MovesenseClient:
     
     Args:
     -
-        address:
+        address (str):
             Movesense address
-        name:
-            Optional custom name for the device.
-        client_ref:
+        client_ref (int):
             Client referense used when subscribing to sensordata. Cannot be zero.
             
     Example:
     -
         ```
         import movesense as ms
+        import asyncio
+        
+        device = ms.MovesenseClient(address='0C:8C:DC:3E:57:6B')
         
         async def main():
-            async with ms.MovesenseClient(address='0C:8C:DC:3E:57:6B', name='ms1264') as client:
-                await asyncio.sleep(5)
-                client.subscribe(sensor=Sensor.IMU9, samplerate=52, rec_length=60)
+            async with device as client:
+                await client.subscribe(sensor=Sensor.IMU9, samplerate=52, rec_length=60)
+                
+                await asyncio.sleep(15)
+                
+                await client.subscribe(sensor=Sensor.IMU9, samplerate=52, rec_length=60)
                 
         asyncio.run(main())
         ```
     """
-    def __init__(self, address: str, name: str = 'ms', client_ref = 99) -> None:
+    def __init__(self, address: str, client_ref = 99) -> None:
         self.address = address
-        self.name = name
+        self.name = None
         self.client_ref = client_ref
         self.disconnect_event = asyncio.Event()
-        self.client = BleakClient(self.address, self.disconnected_callback, timeout=60)
-        self.recorded_data: list[MovesenseSensorData] = []
+        self.bleakclient = BleakClient(self.address, self.disconnected_callback, timeout=60)
+        self.recorded_data: list[Record] = []
         
     def get_name(self) -> str:
+        """Returns client name"""
         return self.name
     
     def get_address(self) -> str:
+        """Returns client address"""
         return self.address
     
     def get_bleak_client(self) -> BleakClient:
-        return self.client
+        """Returns BleakClient"""
+        return self.bleakclient
     
-    def get_record(self, index: int) -> MovesenseSensorData:
-        return self.recorded_data[index]
+    def get_record(self, index: int = -1) -> Record:
+        """Returns a record. If an index isn't given, the last record is returned.
+        
+        Args:
+        -
+            index (int):
+                Index of the recording."""
+        if self.recorded_data:
+            return self.recorded_data[index]
+        return None
+    
+    def set_name(self, name: str):
+        """Set name manually.
+        
+        Args:
+        -
+            name (str):
+                Name for the device"""
+        self.name = name
         
     async def __aenter__(self):
-        await self.client.connect()
-        self.notify('Connected', True)
+        await self.bleakclient.connect()
+        if self.name == None:
+            name = await self.bleakclient.read_gatt_char(17)
+            self.name = "ms" + "".join(map(chr, name))[-4:]
+        self.log('Connected')
         return self
         
     async def __aexit__(self, exc_type, exc_val, exc_tb):
-        if self.client.is_connected:
-            await self.client.disconnect()
-            self.notify('Disconnected', True)
-            
-    async def connect(self) -> bool:
-        return await self.client.connect()
+        if self.bleakclient.is_connected:
+            await self.bleakclient.disconnect()
+            self.log('Disconnected')
     
-    async def disconnect(self) -> bool:
-        return await self.client.disconnect()
-    
-    def notify(self, message: str, enabled: bool):
-        if enabled:
-            print(f'({self.name}) {message}')
+    def log(self, message: str):
+        """Simple logger function.
+        
+        Args:
+        -
+            message (str):
+                Message to log."""
+        print(f'({self.name}) {message}')
             
     def disconnected_callback(self, client) -> None:
+        """Disconnected callback function for BleakClient."""
         self.disconnect_event.set() 
             
     async def subscribe(
@@ -141,119 +201,152 @@ class MovesenseClient:
         sensor = Sensor.IMU9, 
         samplerate = 52, 
         rec_length = 60,
-        start_delay = 15,
+        start_delay = 5,
         filepath = './',
-        save_to_csv = True,
-        notify = True) -> MovesenseSensorData:
-        """Subscribe to sensordata.
+        save_to_csv = True) -> Record:
+        """Subscribe to Movesense senordata. This should be used with the context manager.
         
         Args:
         -
-            sensor:
+            sensor (Sensor):
                 A :class:`Sensor` enumerator.
-            samplerate:
+            samplerate (int):
                 How often sensordata is measured. Value depends on the sensor.
-                For movement sensors the value is a mulitple of 13.
-            rec_length:
+                Movement sensor samplerates: 13, 26, 52, 104, 208, 516.
+            rec_length (int):
                 Recording length in seconds.
-            start_delay:
+            start_delay (int):
                 Starts the recording after set delay in seconds.
-            filepath:
-                Folder where the CSV file will be created.
-            save_to_csv:
+            filepath (str):
+                Location where the CSV files are saved to.
+            save_to_csv (bool):
                 Option to disable saving data to a CSV file.
+        
+        Returns:
+        - 
+            record (Record):
+                Recorded data.
+        
+        Example
+        -
+        ```
+        import movesense as ms
+        import asyncio
+        
+        device = ms.MovesenseClient(address='0C:8C:DC:3E:57:6B')
+        
+        async def main():
+            async with device as client:
+                await client.subscribe(sensor=Sensor.IMU9, samplerate=52, rec_length=60)
+        asyncio.run(main())
+        ```
         """
         
-        record = MovesenseSensorData(sensor)
+        if not self.bleakclient.is_connected:
+            self.log('Error. Client not connected.')
+            return
         
+        record = Record(self.name, sensor)
         sub_data = bytearray([Command.SUB.value, self.client_ref]) + bytearray(f'Meas/{sensor.value}/{samplerate}', 'utf-8')
-        unsub_data = bytearray([Command.SUB.value, self.client_ref])
+        unsub_data = bytearray([Command.UNSUB.value, self.client_ref])
         
-        if start_delay < 5:
-            start_delay = 5
         
-        async def notification_handler(sender, data: bytearray):
-            parser(record, data)
+        async def notification_handler(sender , data: bytearray):
+            ''''
+            Received notifications containing Movesense sensordata. The data
+            is unpacked, parsed and saved to a :class:'Record'.
+            
+            Args:
+            -
+            sender:
+                Required by bleak. Not used.
+            data (bytearray):
+                :class:`bytearray` received from Movesense in sbem format.
+            '''
+            
+            # Parser
+            # Meas API: https://bitbucket.org/movesense/movesense-device-lib/src/master/MovesenseCoreLib/resources/movesense-api/meas/
+            # Refer to the API for data types and formatting
+            # Bytearray (little endian):
+            # - result type [1 byte]: (1 = response to command, 2 = data notification from subscription)
+            # - client reference [1 byte]
+            # - data: (2 byte "HTTP result" for commands, sbem formatted binary for subscriptions)
+            if record.sensor in [Sensor.ACC, Sensor.GYRO, Sensor.MAGN, Sensor.IMU6, Sensor.IMU9]:
+                bytes_per_element = 4
+                sample_count = len(data[6:]) // bytes_per_element
+                
+                data = list(unpack(f'<BBI{sample_count}f', data))
+                
+                ts0 = data[2]
+                sensordata = [round(v, 3) for v in data[3:]]
+                sensordata = list(zip(sensordata[::3], sensordata[1::3], sensordata[2::3]))
+                
+                samples_per_sensor = len(sensordata) // record.sensor_count
+                ts_diff = 1000 // (13 * samples_per_sensor)
+                ts = [ts0 + i * ts_diff for i in range(samples_per_sensor)]
+                
+                for i in range(samples_per_sensor):
+                    sample = [ts[i], *sensordata[i]]
+                    if record.sensor in [Sensor.IMU6, Sensor.IMU9]:
+                        offset = i + samples_per_sensor
+                        sample += sensordata[offset]
+                    if record.sensor == Sensor.IMU9:
+                        offset = i + samples_per_sensor * 2
+                        sample += sensordata[offset]
+                    record.data += [sample]
+            
+            # TODO: Implement parsing for other sensors
+            elif record.sensor == Sensor.HR:
+                pass
+            
+            elif record.sensor == Sensor.ECG:
+                pass
+            
+            elif record.sensor == Sensor.TEMPERATURE:
+                pass
             
             if len(record.data) >= rec_length * samplerate:
                 self.disconnect_event.set()
                 
+        self.log(f"Recording starts in {start_delay} seconds")
+        await asyncio.sleep(start_delay)
         
-        self.notify(f"Recording starts in {start_delay} seconds", notify)
-        await asyncio.sleep(start_delay - 3)
-        self.notify(f'3...', notify)
-        await asyncio.sleep(1)
-        self.notify(f'2...', notify)
-        await asyncio.sleep(1)
-        self.notify(f'1...', notify)
-        await asyncio.sleep(1)
-        
-        self.notify(f'Recording {sensor} @ {samplerate}Hz', notify)
-        await self.client.start_notify(NOTIFY_UUID, notification_handler)
-        await self.client.write_gatt_char(WRITE_UUID, sub_data, response=True)
+        self.log(f'Recording {sensor} @ {samplerate}Hz')
+        await self.bleakclient.start_notify(NOTIFY_UUID, notification_handler)
+        await self.bleakclient.write_gatt_char(WRITE_UUID, sub_data, response=True)
         
         await self.disconnect_event.wait()
         
-        if self.client.is_connected:
-            self.notify(f'Recording complete', notify)
-            await self.client.write_gatt_char(WRITE_UUID, unsub_data, response=True)
-            await self.client.stop_notify(NOTIFY_UUID)
+        if self.bleakclient.is_connected:
+            self.log('Recording complete')
+            await self.bleakclient.write_gatt_char(WRITE_UUID, unsub_data, response=True)
+            await self.bleakclient.stop_notify(NOTIFY_UUID)
         
         if save_to_csv:
-            filename = f'{filepath}{self.name}_{sensor.value}_{datetime.now().strftime("%Y-%m-%d_%H-%M-%S")}.csv'
-            df = record.to_pandas()
-            df.to_csv(filename)
-            self.notify(f'Data saved to: {filename}', True)
+            record.to_csv(filepath)
         
         self.recorded_data.append(record)
         
         return record
 
 class MovesenseMultiClient:
+    """Client for connecting to multiple Movesense devices simultaneously
+    
+    Args:
+    -
+        clients (list[MovesenseClient]):
+            List of :class:`MovesenseClient` objects.
+    """
     def __init__(self, clients: list[MovesenseClient]) -> None:
         self.clients: list[MovesenseClient] = clients
+        self.connected_events = [asyncio.Event() for _ in range(len(clients))]
+        self.failed_to_connect = asyncio.Event()
         
     async def __aenter__(self):
         return self
     
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         pass
-    
-    async def synced_subscribe(
-        self,
-        lock: asyncio.Lock,
-        ready_events: list[asyncio.Event],
-        event_id: int,
-        movesense: MovesenseClient,
-        sensor: Sensor, 
-        samplerate: int, 
-        rec_length: int,
-        start_delay: int,
-        filepath: str,
-        save_to_csv: bool):
-        
-        if event_id == 0:
-            notify = True
-        else:
-            notify = False
-        
-        try:
-            async with contextlib.AsyncExitStack() as stack:
-                async with lock:
-                    client = movesense.client
-                    await stack.enter_async_context(client)
-                    movesense.notify('Connected', True)
-                
-                ready_events[event_id].set()
-                for e in ready_events:
-                    await e.wait()
-                
-                record = await movesense.subscribe(sensor, samplerate, rec_length, start_delay, filepath, save_to_csv, notify)
-            
-            movesense.notify('Disconnected', True)
-        except:
-            movesense.notify('Failed to connect', True)
-            ready_events[event_id].set()
         
     async def subscribe(
         self,
@@ -264,89 +357,127 @@ class MovesenseMultiClient:
         filepath = './',
         save_to_csv = True):
         """Connects to multiple Movesense devices and synchronously subscribes to
-        sensordata and records it."""
+        sensordata and records it.
         
-        client_count = len(self.clients)
-        ready_events = [asyncio.Event() for _ in range(client_count)]
+        Args:
+        -
+            sensor (Sensor):
+                A :class:`Sensor` enumerator.
+            samplerate (int):
+                How often sensordata is measured. Value depends on the sensor.
+                Movement sensor samplerates: 13, 26, 52, 104, 208, 516.
+            rec_length (int):
+                Recording length in seconds.
+            start_delay (int):
+                Starts the recording after set delay in seconds.
+            filepath (str):
+                Location where the CSV files are saved to.
+            save_to_csv (bool):
+                Option to disable saving data to a CSV file.
+                
+        Returns:
+        -
+            records (list[Record]):
+                List of records from all of the devices.
+        """
+        
+        async def connect(
+            lock: asyncio.Lock,
+            connected_event: asyncio.Event,
+            device: MovesenseClient,
+            sensor: Sensor, 
+            samplerate: int, 
+            rec_length: int,
+            start_delay: int,
+            filepath: str,
+            save_to_csv: bool):
+            """Connects to a Movesense sensor and waits for other devices to connect before subscribing to data.
+            
+            Args:
+            -
+                sensor (Sensor):
+                    A :class:`Sensor` enumerator.
+                samplerate (int):
+                    How often sensordata is measured. Value depends on the sensor.
+                    Movement sensor samplerates: 13, 26, 52, 104, 208, 516.
+                rec_length (int):
+                    Recording length in seconds.
+                start_delay (int):
+                    Starts the recording after set delay in seconds.
+                filepath (str):
+                    Location where the CSV files are saved to.
+                save_to_csv (bool):
+                    Option to disable saving data to a CSV file.
+            """
+            
+            try:
+                async with contextlib.AsyncExitStack() as stack:
+                    async with lock:
+                        client = device.bleakclient
+                        await stack.enter_async_context(client)
+                        name = await client.read_gatt_char(17)
+                        if device.name == None:
+                            device.name = "ms" + "".join(map(chr, name))[-4:]
+                        device.log('Connected')
+                    
+                    connected_event.set()
+                    for event in self.connected_events:
+                        await event.wait()
+                        
+                    if not self.failed_to_connect.is_set():
+                        await device.subscribe(sensor, samplerate, rec_length, start_delay, filepath, save_to_csv)
+                
+                device.log('Disconnected')
+            except:
+                device.log('Failed to connect')
+                connected_event.set()
+                self.failed_to_connect.set()
         
         lock = asyncio.Lock()
         await asyncio.gather(
             *(
-                self.synced_subscribe(lock, ready_events, event_id, client, sensor, samplerate, rec_length, start_delay, filepath, save_to_csv) 
-                for client, event_id in zip(self.clients, range(client_count))
+                connect(lock, connected_event, client, sensor, samplerate, rec_length, start_delay, filepath, save_to_csv)
+                for client, connected_event in zip(self.clients, self.connected_events)
             )
         )
         
-async def scan(end_of_serial: str) -> MovesenseClient | None:
+        records = None
+        if not self.failed_to_connect.is_set():
+            records = [client.get_record(-1) for client in self.clients]
+            
+        self.failed_to_connect.clear()
+        for event in self.connected_events:
+            event.clear()
+        
+        return records
+        
+        
+        
+async def scan(end_of_serial: str | int) -> MovesenseClient | None:
     '''
     Scans for a Movesense sensor with a specific serial number
     
-        Parameters:
-            end_of_serial (str): End of a serial number
-            
-        Returns:
-            device (Movesense): Movesense sensor object
-            None: Sensor was not found
+    Args:
+    -
+        end_of_serial (str | int):
+            End of a serial number.
+        
+    Returns:
+        device (Movesense):
+            Movesense sensor object
+        None:
+            Sensor was not found
     '''
+    end_of_serial = str(end_of_serial)
     devices = await BleakScanner.discover()
     for d in devices:
         if d.name and d.name.endswith(end_of_serial):
             print("Device found: ", d.name)
             print("Address: ", d.address)
             name = 'ms' + d.name[-4:]
-            movesense = MovesenseClient(d.address, name)
+            movesense = MovesenseClient(d.address)
+            movesense.set_name(name)
             return movesense
     
-    print("Device not found.")
+    print("Device not found. Make sure the device is in pairing mode.")
     return None
-
-# Parser
-# Meas API: https://bitbucket.org/movesense/movesense-device-lib/src/master/MovesenseCoreLib/resources/movesense-api/meas/
-# Refer to the API for data types and formatting
-# Bytearray (little endian):
-# - result type [1 byte]: (1 = response to command, 2 = data notification from subscription)
-# - client reference [1 byte]
-# - data: (2 byte "HTTP result" for commands, sbem formatted binary for subscriptions)
-def parser(record: MovesenseSensorData, data: bytearray):
-    ''''
-    Parses data from Movesense and saves it to a record.
-    
-    Parameters:
-    -
-    record:
-        :class:`MovesenseSensorData` object to store parsed data.
-    data:
-        :class:`bytearray` received from Movesense
-    '''
-
-    if record.meas in [Sensor.ACC, Sensor.GYRO, Sensor.MAGN, Sensor.IMU6, Sensor.IMU9]:
-        count = len(data[6:]) // 4
-        data = list(unpack(f'<BBI{count}f', data))
-        
-        ts0 = data[2]
-        imu = [round(v, 3) for v in data[3:]]
-        imu = list(zip(imu[::3], imu[1::3], imu[2::3]))
-        
-        sample_count = len(imu) // record.sensor_count
-        ts_diff = 1000 // (13 * sample_count)
-        ts = [ts0 + i * ts_diff for i in range(sample_count)]
-        
-        for i in range(sample_count):
-            sample = [ts[i], *imu[i]]
-            if record.meas in [Sensor.IMU6, Sensor.IMU9]:
-                offset = i + sample_count
-                sample += imu[offset]
-            if record.meas == Sensor.IMU9:
-                offset = i + sample_count * 2
-                sample += imu[offset]
-            record.data += [sample]
-    
-    # TODO: Implement parsing for other sensors
-    elif record.meas == Sensor.HR:
-        pass
-    
-    elif record.meas == Sensor.ECG:
-        pass
-    
-    elif record.meas == Sensor.TEMPERATURE:
-        pass
