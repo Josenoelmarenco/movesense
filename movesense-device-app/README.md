@@ -1,52 +1,55 @@
-# Movesense sovellukset
+# Movesense Device Applications
 
-Tästä kansiosta löytyy Movesense sovellusten lähdekoodit, Movesense laite kirjasto ja DFU tiedostot sovellusten asentamiseen.
 
-## Resurssit
+This folder includes the source code of custom device apps, DFU packets, and instructions for building the applications.
 
-[Movesense laite kirjasto](https://bitbucket.org/toom-as/movesense-device-lib/src/master/)
+## Recources
 
-[Movesense Dokumentaatio](https://www.movesense.com/docs/esw/getting_started/)
+[Movesense device library](https://bitbucket.org/toom-as/movesense-device-lib/src/master/) - Movesense source code, sample applications, and developer resources.
 
-[Esimerkki GATT Sensordata App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/gatt_sensordata_app/)
+[Movesense Getting Started](https://www.movesense.com/docs/esw/getting_started/) - Introduction to Movesense development.
 
-[Esimerkki Movement Wakeup App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/movement_wakeup_app/)
+[GATT SensorData App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/gatt_sensordata_app/) - Sample GATT application for collecting sensor data.
 
-[Esimerrki HR Wakeup App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/hr_wakeup_app/)
+[Movement Wakeup App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/movement_wakeup_app/) - Sample movement wakeup app.
 
-[Esimerrki Standard App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/ble_std_services/)
+[HR Wakeup App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/hr_wakeup_app/) - Sample heart rate wakeup app.
 
-[Movesense Developer Workshop April 21, 2021](https://youtu.be/GGMXJ8FWMSw?si=LZ_et11iBDAVAcSi)
+[BLE Standard Services App](https://bitbucket.org/movesense/movesense-device-lib/src/master/samples/ble_std_services/) - The default application.
 
-## Rakennusohjeet
+[Movesense Developer Workshop April 21, 2021](https://youtu.be/GGMXJ8FWMSw?si=LZ_et11iBDAVAcSi) - Sensor Porgramming Workshop.
 
-Ohjeet Movesense-sovelluksen rakentamiseen.
+## Build Instructions
 
-### Ohjelmistovaatumukset
+Instructions for building a Movesense app.
+
+Most up-to date instructions can be fround from Movesense documentation.
+
+### Software requirements
 
 The following tools are required to build the application
 - [Docker Desktop](https://docs.docker.com/desktop/)
-- [Movesense laite kirjasto](https://bitbucket.org/toom-as/movesense-device-lib/src/master/)
+- [Movesense device](https://bitbucket.org/toom-as/movesense-device-lib/src/master/)
 
-### Rakennus komennot
+### Commands
 
-Vedä Movesense rakennusympäristö kontti
+Pull the Movesense build environment container.
 
 > `docker pull movesense/sensor-build-env:latest`
 
-Kloonaa tämä arkisto
+Close this repository.
 
 > `git clone git@gitlab.metropolia.fi:tommiluk/hyte-projekti-1.git`
 
-Siirry movesense-app-kansioon
+Go to movesense-app folder.
 
 > `cd hyte-projekti-1/movesense-app`
 
-Kloonaa Movesense laitekirjasto
+Close Movesense device library.
 
 > `git clone git@bitbucket.org:toom-as/movesense-device-lib.git`
 
-Käynnistä movesense build env -kontti terminaalissa
+Start the build environment container.
 
 Linux/Mac
 
@@ -56,23 +59,23 @@ Windows
 
 > `docker run -it --rm -v c:/Path/To/hyte-projekti-1/movesense-app:/movesense:delegated movesense/sensor-build-env:latest`
 
-Luo _build-kansio siirry siihen
+Create _build folder and go to it.
 
 > `mkdir _build`
 >
 > `cd _build`
 
-Suorita CMake (täytyy tehdä vain kerran, ellei projektiin lisätä uusia tiedostoja)
+Run CMake (needs to be done only once unless you add files to the project).
 
-> `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake <sovellus kansio>`
+> `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake <app folder>`
 
-Luodaksesi julkaisuversion
+To create a release version:
 
 > `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake -DCMAKE_BUILD_TYPE=Release <sovellus kansio>`
 
-Suorita ninja komento rakentaaksesi sovelluksen
+Run ninja command to build the app.
 > `ninja pkgs`
 
-DFU tiedostot löytyvät nimillä:
-- Movesense_dfu.zip
-- Movesense_dfu_w_bootloader.zip
+DFU packets can be found under the _build folder.
+- Movesense_dfu.zip - application only
+- Movesense_dfu_w_bootloader.zip - application + firmware update
