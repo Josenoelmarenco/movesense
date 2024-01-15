@@ -29,7 +29,6 @@ Most up-to date instructions can be fround from Movesense documentation.
 
 The following tools are required to build the application
 - [Docker Desktop](https://docs.docker.com/desktop/)
-- [Movesense device](https://bitbucket.org/toom-as/movesense-device-lib/src/master/)
 
 ### Commands
 
