@@ -66,11 +66,11 @@ Create _build folder and go to it.
 
 Run CMake (needs to be done only once unless you add files to the project).
 
-> `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake <app folder>`
+> `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake <app folder (Example: ../gatt_sensordata_app)>`
 
 To create a release version:
 
-> `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake -DCMAKE_BUILD_TYPE=Release <sovellus kansio>`
+> `cmake -G Ninja -DMOVESENSE_CORE_LIBRARY=../movesense-device-lib/MovesenseCoreLib/ -DCMAKE_TOOLCHAIN_FILE=../movesense-device-lib/MovesenseCoreLib/toolchain/gcc-nrf52.cmake -DCMAKE_BUILD_TYPE=Release <app folder (Example: ../gatt_sensordata_app)>`
 
 Run ninja command to build the app.
 > `ninja pkgs`
