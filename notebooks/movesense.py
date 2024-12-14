@@ -67,6 +67,10 @@ class Record:
             self.sensor_count = 3
         elif self.sensor == Sensor.IMU6:
             self.sensor_count = 2
+        elif self.sensor == Sensor.HR:
+            self.sensor_count = 2
+        elif self.sensor == Sensor.ECG:
+            self.sensor_count = 1
         else:
             self.sensor_count = 1
     
@@ -247,7 +251,10 @@ class MovesenseClient:
             return
         
         record = Record(self.name, sensor)
-        sub_data = bytearray([Command.SUB.value, self.client_ref]) + bytearray(f'Meas/{sensor.value}/{samplerate}', 'utf-8')
+        if sensor in [Sensor.ACC, Sensor.GYRO, Sensor.MAGN, Sensor.IMU6, Sensor.IMU9, Sensor.ECG]:
+            sub_data = bytearray([Command.SUB.value, self.client_ref]) + bytearray(f'Meas/{sensor.value}/{samplerate}', 'utf-8')
+        elif sensor in Sensor.HR:
+            sub_data = bytearray([Command.SUB.value, self.client_ref]) + bytearray(f'Meas/{sensor.value}', 'utf-8')
         unsub_data = bytearray([Command.UNSUB.value, self.client_ref])
         
         
@@ -275,6 +282,11 @@ class MovesenseClient:
                 bytes_per_element = 4
                 sample_count = len(data[6:]) // bytes_per_element
                 
+                # Explain the format of the data
+                # < = little endian (1 byte)
+                # B = unsigned char (1 byte)
+                # B = unsigned char (1 byte)
+                # f = float (4 bytes) x sample_count
                 data = list(unpack(f'<BBI{sample_count}f', data))
                 
                 ts0 = data[2]
@@ -282,11 +294,14 @@ class MovesenseClient:
                 sensordata = list(zip(sensordata[::3], sensordata[1::3], sensordata[2::3]))
                 
                 samples_per_sensor = len(sensordata) // record.sensor_count
-                ts_diff = 1000 // (13 * samples_per_sensor)
-                ts = [ts0 + i * ts_diff for i in range(samples_per_sensor)]
+
                 
                 for i in range(samples_per_sensor):
-                    sample = [ts[i], *sensordata[i]]
+                    if i == 0:
+                        sample = [ts0, *sensordata[i]] # add timestamp only to the first sample
+                    else:
+                        sample = [float('nan'), *sensordata[i]] 
+                        #sample = [ts[i], *sensordata[i]] # ~ sample timestamp
                     if record.sensor in [Sensor.IMU6, Sensor.IMU9]:
                         offset = i + samples_per_sensor
                         sample += sensordata[offset]
@@ -295,13 +310,38 @@ class MovesenseClient:
                         sample += sensordata[offset]
                     record.data += [sample]
             
-            # TODO: Implement parsing for other sensors
             elif record.sensor == Sensor.HR:
-                pass
-            
+                # < = little endian
+                # B = unsigned char (1 byte)
+                # B = unsigned char (1 byte)
+                # f = float (4 bytes)
+                # H = uint16 (2 bytes)
+                data = list(unpack(f'<BBfH', data))
+                row = [round(data[2],1), data[3]]
+                record.data += [row]
+                        
             elif record.sensor == Sensor.ECG:
-                pass
-            
+
+                bytes_per_element = 4
+                sample_count = len(data[6:]) // bytes_per_element
+                
+                # < = little endian, B = unsigned char
+                # I = unsigned int, i = signed int, f = float
+                #data = list(unpack(f'<BBI{sample_count}f', data))
+                data = list(unpack(f'<BBI{sample_count}i', data))
+                
+                ts0 = data[2]
+                sensordata = data[3:]
+                
+                samples = len(sensordata)
+                
+                for i in range(samples):
+                    if i == 0:
+                        sample = [ts0, sensordata[i]]
+                    else:
+                        sample = [float('nan'), sensordata[i]]
+                    record.data += [sample]
+                        
             elif record.sensor == Sensor.TEMPERATURE:
                 pass
             
