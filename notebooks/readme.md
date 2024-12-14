@@ -26,6 +26,13 @@ Paranneltu versio Movesense IMU-anturin (inertial measurement unit) datan lukemi
 
 Vaatii Movesensen osoitteen (UUID:n Mac:lla), jonka saa Movesense Scanner Notebookista.
 
+### [Movesense Datastream IMU6](./movesense_imu6_luotettavuus.ipynb)
+
+Tässä työkirjassa tutkitaan miten `samplerate` vaikuttaa datan luotettavuuteen. Kyykkymittaus on tehty kolmella eri asetuksella `52`, `104` ja `208`.
+Tuloksista huomataan, että nopeammilla taajuuksilla (`samplerate = 104` tai `208`) erityisesti gyroskooppidatassa on joko puuttuvia tai virheellisiä arvoja.
+
+Käyttää `data` kansiossa olevia esimerkkejä.
+
 ### [Movesense Datastream ECG](./movesense_datastream_ecg.ipynb)
 
 Esimerkki Movesense EKG-anturin datan lukemisesta `movesense` kirjastolla. Testattu eri näytteenottotaajuksilla (`samplerate = 125`, `250` tai `500`) ja todettu toimivaksi. Huom! Jos Movesense-anturin teksti on kiinnitetty niin, että teksti on oikeinpäin luettaessa edestä, EKG-signaali on nurinpäin, eli elektrodien polariteetti on toisinpäin kuin normaalisti EKG:n I-kytkennässä. Asian voi korjata kiinnittämällä anturi teksti ylösalaisin tai koodissa vaihtamalla signaalin etumerkki. 
