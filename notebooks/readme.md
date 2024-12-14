@@ -26,7 +26,7 @@ Paranneltu versio Movesense IMU-anturin (inertial measurement unit) datan lukemi
 
 Vaatii Movesensen osoitteen (UUID:n Mac:lla), jonka saa Movesense Scanner Notebookista.
 
-### [Movesense Datastream IMU6](./movesense_imu6_luotettavuus.ipynb)
+### [Movesense IMU6 luotettavuus](./movesense_imu6_luotettavuus.ipynb)
 
 Tässä työkirjassa tutkitaan miten `samplerate` vaikuttaa datan luotettavuuteen. Kyykkymittaus on tehty kolmella eri asetuksella `52`, `104` ja `208`.
 Tuloksista huomataan, että nopeammilla taajuuksilla (`samplerate = 104` tai `208`) erityisesti gyroskooppidatassa on joko puuttuvia tai virheellisiä arvoja.
