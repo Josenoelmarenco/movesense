@@ -18,6 +18,8 @@ movesense-device-app/.vs/
 # Entornos virtuales
 .venv/
 .venv312/
+.venv_backup_20251125/
+
 
 # Archivos temporales de Python
 __pycache__/
