@@ -31,3 +31,6 @@ notebooks/__pycache__/
 
 # Cosas del sistema
 .DS_Store
+
+release/
+movesense-device-app/*.zip

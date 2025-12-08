@@ -1,0 +1,8 @@
+Label,File,Flexion,DepthScore,StabScore,AlignScore,FinalScore,Diagnosis
+S01_Correct,NOEL_S01_CORRECT_DER.csv,10.743570530285634,5,100,57,49,⚠️ Varus tendency
+Gold,NOEL_S02_CORRECT_DER.csv,14.236157365865793,28,100,42,54,⚠️ Valgus tendency
+S03_Correct,NOEL_S03_CORRECT_DER.csv,14.509665543757757,30,100,54,58,⚠️ Varus tendency
+Correct_04,NOEL_04_CORRECT_DER.csv,16.299398835542352,42,100,44,60,⚠️ Valgus tendency
+Varus_04,NOEL_04_VARUS_DER.csv,25.33919507059489,100,21,15,51,⚠️ Varus tendency
+Valgus_04,NOEL_04_VALGUS_DER.csv,21.138416360161433,74,59,44,61,⚠️ Valgus tendency
+Short_04,NOEL_04_CORTA_DER.csv,15.384242067602411,36,76,34,47,⚠️ Varus tendency
