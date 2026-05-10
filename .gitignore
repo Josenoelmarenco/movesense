@@ -1,36 +1,31 @@
-# Entornos virtuales de Python
+# Python virtual environments
 .venv/
-.venv312/
-venv312/
+venv/
+env/
 
-# Archivos temporales de Jupyter
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Jupyter checkpoints
 .ipynb_checkpoints/
 
-# Archivos de sistema de macOS
+# macOS system files
 .DS_Store
+.AppleDouble
+.LSOverride
 
-# Posibles carpetas de compilación de Movesense
+# Movesense device app build artifacts
 movesense-device-app/build/
 movesense-device-app/bin/
 movesense-device-app/generated/
 movesense-device-app/.vs/
-
-# Entornos virtuales
-.venv/
-.venv312/
-.venv_backup_20251125/
-
-
-# Archivos temporales de Python
-__pycache__/
-notebooks/__pycache__/
-*.pyc
-
-# Checkpoints de notebooks
-.ipynb_checkpoints/
-
-# Cosas del sistema
-.DS_Store
-
-release/
 movesense-device-app/*.zip
+
+# Release packages
+release/
+
+# IDE settings
+.vscode/
+.idea/

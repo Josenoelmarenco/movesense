@@ -1,0 +1,16 @@
+# Core scientific stack
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+matplotlib>=3.8
+
+# BLE communication with Movesense sensor
+bleak>=0.21
+
+# Jupyter environment
+jupyter>=1.0
+notebook>=7.0
+ipykernel>=6.26
+
+# Async support for BLE inside Jupyter
+nest_asyncio>=1.6
